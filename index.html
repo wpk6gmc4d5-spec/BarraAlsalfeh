@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>برا السالفة</title>
+<style>
+body{margin:0;min-height:100vh;color:#fff;font:24px system-ui;text-align:center}
+main{max-width:440px;margin:auto;padding:calc(80px + env(safe-area-inset-top)) 16px 30px}
+button,input{width:100%;box-sizing:border-box;margin:6px 0;min-height:54px;padding:8px;font:inherit;color:#2c2a3f;font-weight:700;background:#f3ede2;border:0;border-radius:18px;box-shadow:0 5px 0 #0005;text-align:center}
+#coin,.back{position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 12px);width:auto;min-height:48px;margin:0}
+#coin{right:12px;padding:4px 18px;font-weight:800;color:#3a2a10;background:linear-gradient(#f6dc94,#e3b25a);border:2px solid #fff8;border-radius:30px}
+.back{left:12px;width:48px;border-radius:50%;font-size:28px;line-height:1;color:#fff;background:#000a;border:2px solid #fff6}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #0005}
+b{animation:pop .35s;background:#0003;border-radius:22px;padding:14px;display:block;font-size:40px;margin:10px}p{margin:8px}
+#coin{display:flex;align-items:center;gap:8px}
+#coin::before,.price::before{content:'س';display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;font:900 17px system-ui;color:#7a4b00;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc219 60%,#d98e00);border:3px solid #ffe27a;box-shadow:0 0 0 2px #a86a00,0 3px 5px #0008;text-shadow:none}
+.price{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}
+.price::before{width:20px;height:20px;font-size:12px;border-width:2px}
+.tile .i{display:block;font-size:30px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 18px}
+.tile{aspect-ratio:1;margin:0;padding:4px;font-size:17px;line-height:1.35;white-space:pre-line;color:#fff;border:2px solid #fff5;text-shadow:0 2px 4px #000c}
+.tile.on{border:4px solid #ffd23f;transform:scale(1.05)}
+body{-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+b,p{text-shadow:0 2px 6px #000a}
+button,input{box-shadow:0 6px 0 #0004,0 10px 22px #0007}
+.box{box-shadow:0 14px 34px #0007}
+.go{background:linear-gradient(#f6dc94,#e3b25a);min-height:72px;font-size:30px;margin:14px 0}
+.row{display:flex;gap:10px}
+.del{flex:none;width:58px;background:#c8605a;color:#fff}.box{background:#0004;border-radius:22px;padding:8px 14px 14px;margin:14px 0}@keyframes pop{from{transform:scale(.6);opacity:0}}
+#coin{gap:10px;padding:4px 16px 4px 16px;color:#fff;font-size:24px;background:#000a;border:2px solid #e8c468}
+#coin::before,.price::before{content:'سالفة';width:48px;height:48px;font:900 13px system-ui;border-width:3px;letter-spacing:0}
+.price::before{width:34px;height:34px;font-size:9px;border-width:2px}
+</style>
+<button id="coin"></button><main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+const CATS=`أكلات|0|منسف,فلافل,مقلوبة,ورق دوالي,شاورما,كنافة,حمص,ملوخية,بيتزا,سوشي,مسخن,كبة,مجدرة,برغر,معكرونة,قطايف
+ملابس|0|جاكيت,بنطلون,فستان,بيجامة,كرافة,جرابات,طاقية,شماغ,عباية,بوط,شحاطة,قفازات
+مسلسلات|4000|باب الحارة,ضيعة ضايعة,الهيبة,طاش ما طاش,التغريبة الفلسطينية,الزير سالم,المؤسس عثمان,Friends,Breaking Bad,Squid Game
+أفلام|5000|تيتانيك,الرسالة,عمر المختار,الفيل الأزرق,عسل أسود,اللمبي,Avatar,Inception,Joker,Home Alone
+كرة قدم|7000|ميسي,رونالدو,محمد صلاح,مبابي,ريال مدريد,برشلونة,ليفربول,ضربة جزاء,تسلل,حارس المرمى,الحكم,كأس العالم
+حيوانات|200|جمل,أسد,بطريق,زرافة,قطة,دلفين,حرذون,حصان,نحلة,سلحفاة,فيل,ذيب,خروف,ديك,تمساح,قنفذ,ببغاء,أخطبوط
+أعضاء الجسم|2000|القلب,الدماغ,الرئة,الكبد,المعدة,الكلى,العين,الأذن,اللسان,الأنف,الركبة,الكوع
+أماكن|10000|مطار,مستشفى,مدرسة,البحر,السوق,مطعم,صالون حلاقة,سينما,ملعب,عرس
+أشياء|100|مكنسة,ثلاجة,أرجيلة,شاحن,مخدة,مفتاح,ريموت,شمسية,مراية,ساعة
+مهن|700|دكتور,خباز,طيار,معلم,حلاق,ميكانيكي,شرطي,مهندس,مزارع,ممثل
+فواكه وخضار|300|بطيخ,موز,تفاح,مانجا,فراولة,خيار,بندورة,باذنجان,بصل,جزر
+دول|3000|فلسطين,الأردن,سوريا,لبنان,مصر,السعودية,المغرب,تركيا,اليابان,البرازيل
+مواصلات|1000|سيارة,باص,طيارة,قطار,سفينة,بسكليت,ماتور,تكسي,هليكوبتر,صاروخ
+رياضة|1500|سباحة,ملاكمة,كرة سلة,تنس,كاراتيه,ركوب خيل,جري,رفع أثقال,كرة طائرة,تزلج
+مدرسة|500|قلم,ممحاة,مسطرة,دفتر,شنطة,سبورة,براية,مقص,امتحان,الفرصة
+سيارات|8000|تويوتا,مرسيدس,فيراري,جيب,دولاب,مقود,بريك,محرك,بنزين,زامور
+حلويات|400|كنافة,بقلاوة,قطايف,معمول,هريسة,بوظة,تشيز كيك,دونات,مهلبية,حلاوة
+مشروبات|400|قهوة,شاي,عصير ليمون,كولا,تمر هندي,سحلب,قمر الدين,حليب,مي,عيران
+كرتون|1500|كونان,عدنان ولينا,غرندايزر,الكابتن ماجد,توم وجيري,سبونج بوب,ماوكلي,سنان,ون بيس,ناروتو`.split('\n').map(l=>{const[n,p,w]=l.split('|');return{n,p:+p,w:w.split(',')}});
+const COL='E8871E,7A2E0E B9745A,3D1A25 2F5D9F,101B3A 8E1F2F,14080C 2E9E4F,0B3D22 8A9A2B,3A2F01 D6554A,4A0201 1F9BB0,0A4433 6C6F68,23243A C97A1B,4A5023 3E9B64,133517 1D57B0,07263B 1D252E,60707F D9601E,4A1C06 6C55C0,251A05 B20A2A,330808 D1477A,4A1030 1F8A8A,08302F 7A4FD1,1E1050'.split(' ');
+const EN_N='Food,Clothes,TV series,Movies,Football,Animals,Body parts,Places,Things,Jobs,Fruit and veg,Countries,Transport,Sports,School,Cars,Sweets,Drinks,Cartoons'.split(',');
+const EN_W=`Mansaf,Falafel,Maqluba,Grape leaves,Shawarma,Knafeh,Hummus,Molokhia,Pizza,Sushi,Musakhan,Kibbeh,Mujadara,Burger,Pasta,Qatayef
+Jacket,Trousers,Dress,Pyjamas,Tie,Socks,Cap,Shemagh,Abaya,Boots,Slippers,Gloves
+Bab Al-Hara,Dayaa Dayaa,Al Hayba,Tash Ma Tash,Palestinian Exodus,Al-Zeer Salem,Kurulus Osman,Friends,Breaking Bad,Squid Game
+Titanic,The Message,Omar Mukhtar,The Blue Elephant,Black Honey,El Limby,Avatar,Inception,Joker,Home Alone
+Messi,Ronaldo,Mohamed Salah,Mbappé,Real Madrid,Barcelona,Liverpool,Penalty,Offside,Goalkeeper,Referee,World Cup
+Camel,Lion,Penguin,Giraffe,Cat,Dolphin,Lizard,Horse,Bee,Turtle,Elephant,Wolf,Sheep,Rooster,Crocodile,Hedgehog,Parrot,Octopus
+Heart,Brain,Lung,Liver,Stomach,Kidneys,Eye,Ear,Tongue,Nose,Knee,Elbow
+Airport,Hospital,School building,Sea,Market,Restaurant,Barbershop,Cinema,Stadium,Wedding
+Broom,Fridge,Shisha,Charger,Pillow,Key,Remote,Umbrella,Mirror,Clock
+Doctor,Baker,Pilot,Teacher,Barber,Mechanic,Police officer,Engineer,Farmer,Actor
+Watermelon,Banana,Apple,Mango,Strawberry,Cucumber,Tomato,Eggplant,Onion,Carrot
+Palestine,Jordan,Syria,Lebanon,Egypt,Saudi Arabia,Morocco,Turkey,Japan,Brazil
+Car,Bus,Plane,Train,Ship,Bicycle,Motorbike,Taxi,Helicopter,Rocket
+Swimming,Boxing,Basketball,Tennis,Karate,Horse riding,Running,Weightlifting,Volleyball,Skiing
+Pen,Eraser,Ruler,Notebook,Backpack,Blackboard,Sharpener,Scissors,Exam,Break time
+Toyota,Mercedes,Ferrari,Jeep,Tyre,Steering wheel,Brake,Engine,Petrol,Horn
+Knafeh,Baklava,Qatayef,Maamoul,Harissa,Ice cream,Cheesecake,Donut,Muhallabia,Halawa
+Coffee,Tea,Lemonade,Cola,Tamarind,Sahlab,Qamar al-Din,Milk,Water,Ayran
+Conan,Adnan and Lina,Grendizer,Captain Majid,Tom and Jerry,SpongeBob,Mowgli,Sinan,One Piece,Naruto`.split('\n').map(l=>l.split(','));
+const load=(k,d)=>{try{return JSON.parse(localStorage['bs_'+k])??d}catch{return d}},keep=(k,v)=>{try{localStorage['bs_'+k]=JSON.stringify(v)}catch{}};
+let coins=load('coins',0),owned=load('owned',0),en=load('en',false),vol=load('vol',0.5),cat=0,cur,home_,msg='';
+const save=()=>{keep('coins',coins);keep('owned',owned);keep('en',en);keep('vol',vol)};
+const L=(a,e)=>en?e:a,has=i=>!CATS[i].p||!!(owned&1<<i),cname=i=>en?EN_N[i]:CATS[i].n,W=(c,w)=>en?EN_W[c][CATS[c].w.indexOf(w)]:w;
+const rnd=n=>Math.random()*n|0,mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),sum=(m,c)=>String((m*31+c*17+7919)%46656);
+let audio,buf;
+function click(){try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();buf=audio.createBuffer(1,2000,44100);const d=buf.getChannelData(0);for(let i=0;i<2000;i++)d[i]=Math.sin(i*0.085)*(1-i/2000)*0.3}
+audio.resume();const s=audio.createBufferSource(),g=audio.createGain();s.buffer=buf;g.gain.value=vol;s.connect(g).connect(audio.destination);s.start()}catch{}}
+function tune(notes){try{if(!audio)return;notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*0.13;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(vol*0.4,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.25);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+0.25)})}catch{}}
+let heard;function fanfare(g){const k=g.id+String(g.pick);if(heard!==k){heard=k;tune(g.pick===g.word?[523,659,784,1047]:[392,311,233])}}
+function el(tag,text,f){const e=document.createElement(tag);e.textContent=text;if(f)e.onclick=()=>{click();f()};return e}
+const cls=(e,c)=>(e.className=c,e),row=(...k)=>{const d=cls(el('div',''),'row');d.append(...k);return d};
+const BK=f=>{const b=cls(el('button','←',f),'back');b.title=L('رجوع','Back');return b};
+const T=t=>el('p',t),H=t=>el('b',t),B=(t,f)=>el('button',t,f);
+function input(ph,v){const i=el('input','');i.placeholder=ph;i.value=v||'';i.maxLength=14;return i}
+const soft=h=>'#'+[0,2,4].map((k,j)=>Math.round(parseInt(h.slice(k,k+2),16)*0.6+[44,50,72][j]*0.4).toString(16).padStart(2,'0')).join('');
+function bg(c){const[a,b]=COL[c==='home'?0:c].split(',');document.body.style.background=`radial-gradient(circle at 83% 12%,#fff1 0 70px,#0000 71px),radial-gradient(circle at 11% 84%,#fff1 0 90px,#0000 91px),linear-gradient(${soft(a)},${soft(b)}) fixed`}
+// show(list, coin button)
+function show(items,coin,c=cat){bg(c);document.documentElement.dir=en?'ltr':'rtl';app.replaceChildren(...items.filter(Boolean));
+document.getElementById('coin').hidden=!coin;document.getElementById('coin').textContent=coins+' +'}
+function go(f){cur=f;f()}
+document.getElementById('coin').onclick=()=>{click();const from=cur;go(()=>show([H(L('شراء سالفة','Buy Salfeh')),T(L('الدفع الإلكتروني لسا مش مفعل',"Payment isn't set up yet")),BK(()=>go(from))]))};
+const byPrice=()=>CATS.map((c,i)=>i).sort((a,b)=>CATS[a].p-CATS[b].p);
+const ICON='🍲 👕 📺 🎬 ⚽ 🦁 🫀 📍 🧺 👷 🍓 🌍 🚗 🏅 🎒 🏎️ 🍰 🥤 🧸'.split(' ');
+const cats=()=>[cls(B(L('اختيار سالفة: ','Choose a topic: ')+cname(cat),()=>pick(cur)),'go')];
+function pick(from){go(()=>{menu=true;const grid=cls(el('div',''),'grid');grid.append(...byPrice().map(i=>{const t=cls(B(ICON[i]+'\n'+cname(i)+(has(i)?'':'\n🔒 '+CATS[i].p),()=>{if(has(i)){cat=i;menu=false;go(from)}else store(cur)}),i===cat?'tile on':'tile');t.style.background=soft(COL[i].split(',')[0]);return t}));
+show([H(L('اختيار سالفة','Choose a topic')),grid,BK(()=>{menu=false;go(from)})],true)})}
+function store(from){menu=true;msg='';go(()=>{const grid=cls(el('div',''),'grid');grid.append(...byPrice().filter(i=>CATS[i].p).map(i=>{
+const t=cls(B('',()=>{if(!has(i)){if(coins<CATS[i].p)msg=L('رصيدك ما بكفي','Not enough Salfeh');else{coins-=CATS[i].p;owned|=1<<i;cat=i;msg=L('انفتحت!','Unlocked!');save()}}cur()}),'tile');
+t.style.background=soft(COL[i].split(',')[0]);t.append(cls(el('span',ICON[i]),'i'),el('div',cname(i)),has(i)?el('div',L('✓ مفتوحة','✓ Owned')):cls(el('div',CATS[i].p),'price'));return t}));
+show([H(L('المتجر','Store')),T(msg),grid,BK(()=>{menu=false;go(from)})],true)})}
+function settings(from){menu=true;msg='';let shown=false,typed='';go(()=>{const r=input('');r.type='range';r.min=0;r.max=1;r.step=.05;r.value=vol;r.oninput=()=>{vol=+r.value;save()};
+const code=el('input','');code.value=typed;code.placeholder=L('أدخل الرمز هنا لإرجاع تقدمك','Enter your code here to restore progress');code.oninput=()=>typed=code.value;const mine=el('input','');mine.readOnly=true;mine.value=`${owned}-${coins}-${sum(owned,coins)}`;
+show([H(L('الإعدادات','Settings')),B(en?'العربية':'English',()=>{en=!en;save();cur()}),T(L('مستوى الصوت','Sound volume')),r,T(L('رمز الاسترجاع (لا تورجيه لحدا)','Recovery code (keep it private)')),shown?mine:B(L('اظهر الرمز','Show code'),()=>{shown=true;cur()}),code,
+B(L('استرجع','Restore'),()=>{const x=typed.trim().split('-'),m=Number(x[0]),c=Number(x[1]);if(x.length===3&&Number.isInteger(m)&&Number.isInteger(c)&&m>=0&&c>=0&&sum(m,c)===x[2]){owned=m;coins=c;save();msg=L('رجعت أغراضك!','Items restored!')}else msg=L('الرمز غلط','Wrong code');cur()}),T(msg),BK(()=>{menu=false;go(from)})],true)})}
+let menu=false;
+function home(){go(()=>show([H(L('مين برا السالفة؟',"Who's out of the loop?")),cls(B(L('ابدأ سالفة','Start a Salfeh'),()=>setup(['','',''])),'go'),B(L('🌐 أونلاين','🌐 Online'),online)],true,'home'))}
+// game rules, shared by both modes
+function round(names,scores){const w=CATS[cat].w,word=w[rnd(w.length)];return{c:cat,id:Math.random(),names,scores,word,out:rnd(names.length),order:mix(names.map((_,i)=>i)),votes:{},opts:mix([word,...mix(w.filter(x=>x!==word)).slice(0,5)]),pick:null}}
+function vote(g,a,b){g.votes[a]=b;if(Object.keys(g.votes).length<g.names.length)return false;g.names.forEach((_,i)=>{if(i!==g.out&&g.votes[i]===g.out)g.scores[i]+=100});return true}
+function guess(g,x){g.pick=x;if(x===g.word)g.scores[g.out]+=100}
+let paid;function pay(id){if(paid!==id){paid=id;coins+=10;save()}}
+function guessView(g,choose){return[g.pick&&g.pick!==g.word&&T(L('محاولة حلوة يا بطل، كمل!','Great try, champ. Keep going!')),H(g.names[g.out]),T(L('شو كانت الكلمة؟','What was the word?')),...g.opts.map(o=>{const b=B(W(g.c,o),()=>{if(!g.pick&&choose)choose(o)});if(g.pick)if(o===g.word||o===g.pick){b.style.background=o===g.word?'green':'#c00';b.style.color='#fff'};return b})]}
+function result(g){return[H(g.pick===g.word?L('حزرها!','Correct!'):L('ما حزرها!','Wrong guess!')),T(L('الكلمة كانت','The word was')),H(W(g.c,g.word)),T(L('ربحتوا 10 سالفة','You won 10 Salfeh')),
+...g.names.map((n,i)=>[n,g.scores[i]]).sort((a,b)=>b[1]-a[1]).map(x=>T(x[0]+' : '+x[1]))]}
+const secret=(g,isOut)=>[T(L('الفئة: ','Category: ')+cname(g.c)),...(isOut?[H(L('إنت برا السالفة!',"You're out of the loop!"))]:[T(L('إنت جوا السالفة، الكلمة السرية','The secret word')),H(W(g.c,g.word))])];
+// one phone
+function setup(names){go(()=>show([...names.map((n,i)=>{const x=input(L('اللاعب ','Player ')+(i+1),n);x.oninput=()=>names[i]=x.value;return row(x,names.length>2&&cls(B('✕',()=>{names.splice(i,1);cur()}),'del')||'')}),
+names.length<20&&B(L('ضيف لاعب','Add player'),()=>{names.push('');cur()}),
+cls(B(L('يلا نبلش','Start round'),()=>{names.forEach((n,i)=>names[i]=n.trim()||L('لاعب ','Player ')+(i+1));home_=()=>setup(names);pass(round([...names],names.map(()=>0)),0)}),'go'),...cats(),
+row(B(L('المتجر','Store'),()=>store(cur)),B(L('الإعدادات','Settings'),()=>settings(cur))),BK(home)],true))}
+function pass(g,t){if(t===g.names.length)return ask(g,0);go(()=>show([T(L('أعطوا الموبايل لـ','Pass the phone to')),H(g.names[t]),B(L('هو أنا، ورجيني',"That's me, show me"),()=>go(()=>show([...secret(g,t===g.out),B(L('خبي ومرر','Hide and pass'),()=>pass(g,t+1))],false,g.c)))],false,g.c))}
+function ask(g,t){if(t===g.names.length)return ballot(g,0);go(()=>show([H(g.names[g.order[t]]),T(L('بيسأل','asks')),H(g.names[g.order[(t+1)%g.names.length]]),B(L('التالي','Next'),()=>ask(g,t+1))],false,g.c))}
+function ballot(g,t){go(()=>show([H(g.names[t]),T(L('مين برا السالفة؟ صوت بالسر',"Who's out? Vote secretly")),...g.names.map((n,i)=>i!==t&&B(n,()=>vote(g,t,i)?last(g):ballot(g,t+1)))],false,g.c))}
+function last(g){go(()=>show(guessView(g,o=>{guess(g,o);pay(g.id);fanfare(g);cur();setTimeout(()=>go(()=>show([...result(g),B(L('جولة جديدة','New round'),()=>{cat=g.c;pass(round(g.names,g.scores),0)}),B(L('غير اللاعبين أو الفئة','Change players or category'),home_)],false,g.c)),2500)}),false,g.c))}
+// online
+const PRE='barra-salfeh-';
+function online(){go(()=>{if(!window.Peer)return show([T(L('الأونلاين بده إنترنت','Online needs internet')),BK(home)]);
+const name=input(L('اسمك','Your name')),code=input(L('رمز الغرفة','Room code'),new URLSearchParams(location.search).get('room'));
+show([H(L('أونلاين','Online')),name,B(L('اعمل غرفة','Create room'),()=>host(name.value.trim()||L('المضيف','Host'))),code,B(L('ادخل الغرفة','Join room'),()=>join(code.value.trim(),name.value.trim()||L('ضيف','Guest'))),BK(home)])})}
+function fail(e){go(()=>show([T(L('انقطع الاتصال أو الرمز غلط','Connection failed or wrong code')),T(e?.type||''),B(L('الرئيسية','Home'),()=>location.reload())]))}
+function share(code){const text=`برا السالفة، رمز الغرفة: ${code}\n${location.href.split('?')[0]}?room=${code}`;if(navigator.share)navigator.share({text}).catch(()=>{});else prompt('',text)}
+function host(me){const code=String(1000+rnd(9000)),peer=new Peer(PRE+code),ps=[{name:me,score:0}];let g,phase='lobby';
+go(()=>show([T('...')]));peer.on('error',fail);peer.on('open',sync);
+peer.on('connection',c=>{let p;c.on('data',m=>{if(m.join){if(phase!=='lobby'||ps.length>=20)return c.close();p={name:String(m.join).slice(0,14),score:0,c};ps.push(p);sync()}else if(p)act(ps.indexOf(p),m)});
+c.on('close',()=>{const i=ps.indexOf(p);if(i>0){ps.splice(i,1);phase='lobby';sync()}})});
+function act(i,m){if(phase==='vote'&&m.vote!==i&&g.names[m.vote]){if(vote(g,i,m.vote))phase='guess'}else if(phase==='guess'&&!g.pick&&i===g.out&&g.opts.includes(m.guess)){guess(g,m.guess);g.scores.forEach((s,j)=>ps[j].score=s);const id=g.id;setTimeout(()=>{if(phase==='guess'&&g.id===id){phase='end';sync()}},2500)}else return;sync()}
+const h={start(){g=round(ps.map(p=>p.name),ps.map(p=>p.score));phase='play';sync()},vote(){phase='vote';sync()},lobby(){phase='lobby';sync()}};
+const view=i=>({phase,code,me:i,c:phase==='lobby'?cat:g.c,names:ps.map(p=>p.name),g:phase==='lobby'?null:{...g,votes:null,voted:i in g.votes,isOut:i===g.out}});
+function sync(){ps.forEach((p,i)=>p.c&&p.c.send(view(i)));cur=()=>draw(view(0),m=>act(0,m),h);if(!menu)cur()}}
+function join(code,name){const peer=new Peer();go(()=>show([T('...')]));peer.on('error',fail);
+peer.on('open',()=>{const c=peer.connect(PRE+code,{reliable:true});c.on('open',()=>c.send({join:name}));c.on('data',v=>{cur=()=>draw(v,m=>c.send(m));if(!menu)cur()});c.on('close',()=>fail())})}
+function draw(v,send,h){const g=v.g;let x;
+if(v.phase==='lobby')x=[T(L('رمز الغرفة','Room code')),H(v.code),B(L('📤 شارك الرمز','📤 Share code'),()=>share(v.code)),...v.names.map(n=>T(n)),...(h?[...cats(),v.names.length>1&&B(L('يلا نبلش','Start round'),h.start),B(L('المتجر','Store'),()=>store(cur))]:[T(L('استنى المضيف','Waiting for the host'))]),B(L('الإعدادات','Settings'),()=>settings(cur))];
+else if(v.phase==='play')x=[...secret(g,g.isOut),T(L('اسألوا بعض بالدور: ','Ask in turns: ')+g.order.map(i=>g.names[i]).join(L(' ← ',' → '))),h&&B(L('يلا على التصويت','Go to vote'),h.vote)];
+else if(v.phase==='vote')x=g.voted?[T(L('استنى الباقي...','Waiting for others...'))]:[T(L('مين برا السالفة؟ صوت بالسر',"Who's out? Vote secretly")),...g.names.map((n,i)=>i!==v.me&&B(n,()=>send({vote:i})))];
+else if(v.phase==='guess'){if(g.pick){pay(g.id);fanfare(g)}x=g.isOut||g.pick?guessView(g,g.isOut&&(o=>send({guess:o}))):[T(L('استنوا تخمين ','Waiting for ')+g.names[g.out])]}
+else{pay(g.id);x=[...result(g),h&&B(L('جولة جديدة','New round'),h.start),h&&B(L('غير اللاعبين أو الفئة','Change players or category'),h.lobby)]}
+show(x,v.phase==='lobby'&&!!h,v.c)}
+home();if(location.search.includes('room='))online();
+</script>
+</html>
